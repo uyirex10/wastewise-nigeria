@@ -1,0 +1,218 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  RESIDENT
+  BUSINESS
+  DRIVER
+  ADMIN
+}
+
+enum PickupStatus {
+  PENDING
+  ASSIGNED
+  EN_ROUTE
+  COMPLETED
+  CANCELLED
+  PAID
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+enum ComplaintStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+}
+
+enum ScheduleFrequency {
+  DAILY
+  WEEKLY
+  TWICE_WEEKLY
+  MONTHLY
+}
+
+model User {
+  id                 String              @id @default(cuid())
+  name               String
+  email              String              @unique
+  phone              String?             @unique
+  password           String
+  role               Role                @default(RESIDENT)
+  profileImageUrl    String?
+  state              String?
+  lga                String?
+  address            String?
+  emailVerified      Boolean             @default(false)
+  emailVerifyToken   String?
+  emailVerifyExpires DateTime?
+  resetToken         String?
+  resetTokenExpires  DateTime?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  pickups            PickupRequest[]
+  payments           Payment[]
+  complaints         Complaint[]
+  driver             Driver?
+  blogPosts          BlogPost[]
+  subscriptions      Subscription[]
+  businessLocations  BusinessLocation[]
+  recurringSchedules RecurringSchedule[]
+}
+
+model Driver {
+  id          String          @id @default(cuid())
+  userId      String          @unique
+  vehicle     String?
+  plateNumber String?
+  available   Boolean         @default(true)
+  lat         Float?
+  lng         Float?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  user        User            @relation(fields: [userId], references: [id])
+  pickups     PickupRequest[]
+}
+
+model Zone {
+  id        String          @id @default(cuid())
+  name      String
+  state     String
+  lgas      String[]
+  polygon   Json?
+  createdAt DateTime        @default(now())
+  pickups   PickupRequest[]
+}
+
+model PickupRequest {
+  id                 String            @id @default(cuid())
+  userId             String
+  driverId           String?
+  zoneId             String?
+  wasteType          String
+  quantity           String?
+  scheduledAt        DateTime
+  address            String
+  state              String
+  lga                String
+  lat                Float?
+  lng                Float?
+  status             PickupStatus      @default(PENDING)
+  notes              String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  user               User              @relation(fields: [userId], references: [id])
+  driver             Driver?           @relation(fields: [driverId], references: [id])
+  zone               Zone?             @relation(fields: [zoneId], references: [id])
+  businessLocationId String?
+  businessLocation   BusinessLocation? @relation(fields: [businessLocationId], references: [id])
+  payments           Payment[]
+}
+
+model BusinessLocation {
+  id                 String              @id @default(cuid())
+  userId             String
+  name               String
+  contactPerson      String?
+  contactPhone       String?
+  address            String
+  state              String
+  lga                String
+  lat                Float?
+  lng                Float?
+  notes              String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  user               User                @relation(fields: [userId], references: [id])
+  pickups            PickupRequest[]
+  recurringSchedules RecurringSchedule[]
+}
+
+model RecurringSchedule {
+  id                 String            @id @default(cuid())
+  userId             String
+  businessLocationId String
+  wasteType          String
+  quantity           String
+  frequency          ScheduleFrequency
+  preferredDay       String?
+  preferredTime      String
+  active             Boolean           @default(true)
+  nextRunAt          DateTime?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  user               User              @relation(fields: [userId], references: [id])
+  businessLocation   BusinessLocation  @relation(fields: [businessLocationId], references: [id])
+}
+
+model Payment {
+  id        String         @id @default(cuid())
+  userId    String
+  pickupId  String?
+  amount    Int
+  currency  String         @default("NGN")
+  reference String         @unique
+  status    PaymentStatus  @default(PENDING)
+  channel   String?
+  paidAt    DateTime?
+  createdAt DateTime       @default(now())
+  user      User           @relation(fields: [userId], references: [id])
+  pickup    PickupRequest? @relation(fields: [pickupId], references: [id])
+}
+
+model SubscriptionPlan {
+  id            String         @id @default(cuid())
+  name          String
+  priceMonthly  Int
+  features      String[]
+  createdAt     DateTime       @default(now())
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id       String           @id @default(cuid())
+  userId   String
+  planId   String
+  active   Boolean          @default(true)
+  startsAt DateTime         @default(now())
+  endsAt   DateTime?
+  user     User             @relation(fields: [userId], references: [id])
+  plan     SubscriptionPlan @relation(fields: [planId], references: [id])
+}
+
+model Complaint {
+  id         String          @id @default(cuid())
+  userId     String
+  subject    String
+  message    String
+  status     ComplaintStatus @default(OPEN)
+  adminReply String?
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+  user       User            @relation(fields: [userId], references: [id])
+}
+
+model BlogPost {
+  id        String   @id @default(cuid())
+  authorId  String?
+  title     String
+  slug      String   @unique
+  excerpt   String
+  content   String
+  category  String
+  imageUrl  String?
+  published Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  author    User?    @relation(fields: [authorId], references: [id])
+}

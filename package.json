@@ -1,0 +1,26 @@
+{
+  "name": "wastewise-nigeria",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Full-stack waste management platform for Nigerian households and businesses.",
+  "scripts": {
+    "dev": "concurrently \"npm run dev --workspace backend\" \"npm run dev --workspace frontend\"",
+    "free:ports": "powershell -ExecutionPolicy Bypass -File scripts/free-dev-ports.ps1",
+    "install:all": "npm install --workspaces",
+    "build": "npm run build --workspace frontend",
+    "start": "npm run start --workspace backend",
+    "prisma:generate": "npm run prisma:generate --workspace backend",
+    "prisma:migrate": "npm run prisma:migrate --workspace backend"
+  },
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "dependencies": {
+    "effect": "^3.21.2",
+    "lodash": "^4.18.1"
+  }
+}
